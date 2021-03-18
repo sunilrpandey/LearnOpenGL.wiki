@@ -126,9 +126,10 @@ glm::mat4 view;
         view = glm::lookAt(glm::vec3(camX, 0.0f, camZ), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
         ourShader.setMat4("view", view);
 ```
-Notes:
+## Notes:
 OpenGL allows us to disable writing to the depth buffer by setting its depth mask to GL_FALSE:
-glDepthMask(GL_FALSE); 
+> glDepthMask(GL_FALSE); 
+
 Otherwise use 
-glEnable(GL_DEPTH_TEST);
-glDepthFunc(GL_ALWAYS);
+> glEnable(GL_DEPTH_TEST);
+> glDepthFunc(GL_ALWAYS);
