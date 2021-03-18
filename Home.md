@@ -131,5 +131,69 @@ OpenGL allows us to disable writing to the depth buffer by setting its depth mas
 > glDepthMask(GL_FALSE); 
 
 Otherwise use 
-> glEnable(GL_DEPTH_TEST);
+> glEnable(GL_DEPTH_TEST);  
 > glDepthFunc(GL_ALWAYS);
+
+Depth values in screen space are non-linear e.g. they have a very high precision for small z-values and a low precision for large z-values. The depth value of the fragment increases rapidly over distance so almost all the vertices have values close to 1.0.  
+we have to first re-transform the depth values from the range [0,1] to normalized device coordinates in the range [-1,1]. Then we want to reverse the non-linear equation (equation 2) as done in the projection matrix and apply this inversed equation to the resulting depth value. The result is then a linear depth value.
+```
+#version 330 core
+out vec4 FragColor;
+
+float near = 0.1; 
+float far  = 100.0; 
+  
+float LinearizeDepth(float depth) 
+{
+    float z = depth * 2.0 - 1.0; // back to NDC 
+    return (2.0 * near * far) / (far + near - z * (far - near));	
+}
+
+void main()
+{             
+    float depth = LinearizeDepth(gl_FragCoord.z) / far; // divide by far for demonstration
+    FragColor = vec4(vec3(depth), 1.0);
+}
+```
+### z-fighting
+when two planes or triangles are so closely aligned to each other that the depth buffer does not have enough precision to figure out which one of the two shapes is in front of the other. The result is that the two shapes continually seem to switch order which causes weird glitchy patterns. This is called z-fighting, because it looks like the shapes are fighting over who gets on top.
+
+## Stencil Test
+```
+glEnable(GL_STENCIL_TEST); 
+glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); 
+glStencilMask(0xFF); // each bit is written to the stencil buffer as is
+glStencilMask(0x00); // each bit ends up as 0 in the stencil buffer (disabling writes)
+
+glStencilFunc(GLenum func, GLint ref, GLuint mask)
+e.g. glStencilFunc(GL_EQUAL, 1, 0xFF)
+
+This tells OpenGL that whenever the stencil value of a fragment is equal (GL_EQUAL) to the reference value 1, the fragment passes the test and is drawn, otherwise discarded.
+
+But glStencilFunc only describes whether OpenGL should pass or discard fragments based on the stencil buffer's content, not how we can actually update the buffer. That is where glStencilOp comes in.
+The glStencilOp(GLenum sfail, GLenum dpfail, GLenum dppass) contains three options of which we can specify for each option what action to take:
+
+sfail: action to take if the stencil test fails.
+dpfail: action to take if the stencil test passes, but the depth test fails.
+dppass: action to take if both the stencil and the depth test pass.
+
+```
+## Blending
+discard fragments
+```
+void main()
+{             
+    vec4 texColor = texture(texture1, TexCoords);
+    if(texColor.a < 0.1)
+        discard;
+    FragColor = texColor;
+}
+```
+Blending Functions
+```
+glEnable(GL_BLEND); 
+glBlendFunc(GLenum sfactor, GLenum dfactor)
+glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+It is also possible to set different options for the RGB and alpha channel individually using glBlendFuncSeparate:
+glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ZERO);
+```
